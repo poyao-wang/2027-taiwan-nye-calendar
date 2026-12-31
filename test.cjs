@@ -57,6 +57,16 @@ const { chromium } = require('playwright');
   if (popup) out.popups.push({ url: popup.url(), ok: popup.url().includes('&t=15900') });
   else out.popups.push({ url: null, ok: false, note: 'no popup event (headless may block popups)' });
 
+  // 對齊檢查：18:00 刻度中心要貼齊 18:00 開始的方塊（淡水紙風車 18:00–19:10）
+  out.align = await page.evaluate(() => {
+    const tick = [...document.querySelectorAll('.tick')].find(t => t.textContent.startsWith('18:00'));
+    const block = [...document.querySelectorAll('a.item')].find(a => a.textContent.includes('紙風車'));
+    if (!tick || !block) return { ok: false, note: 'element missing' };
+    const tr = tick.getBoundingClientRect(), br = block.getBoundingClientRect();
+    const diff = Math.abs(tr.top + tr.height / 2 - br.top);
+    return { tickCenterY: Math.round(tr.top + tr.height / 2), blockTopY: Math.round(br.top), diff: +diff.toFixed(1), ok: diff < 3 };
+  });
+
   await page.screenshot({ path: '/tmp/nye-top.png' });
   await page.screenshot({ path: '/tmp/nye-full.png', fullPage: true });
 

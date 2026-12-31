@@ -7,3 +7,4 @@
 - 22:55 index.html 完成（單檔、無依賴、深色主題、現在線、雙時區刻度、手機橫滑）
 - 23:00 Playwright 測試全綠：0 console error、156 方塊、7 組 t= 抽查全對（A-Lin 15900s、圭賢 24300s、淡水煙火 120s…）、popup URL 正確、桌面＋手機截圖目視 OK
 - 23:05 發布 GitHub Pages
+- 23:10 Boyo 回報時間軸偏移約 30 分鐘：刻度相對板頂定位、方塊相對欄位標題下方定位，標題高 ≈55px ≈ 32 分。修法＝刻度 top 補 max(colhead 高度)，ruler 頂端加同高 header 視覺對齊；Playwright 加斷言「18:00 刻度中心 vs 紙風車方塊上緣」，實測差 0.7px。同日 fix 推上線

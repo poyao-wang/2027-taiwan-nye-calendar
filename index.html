@@ -310,18 +310,6 @@ const TOTAL=(E-S)*PX;
 // ===== 建板 =====
 const board=document.getElementById("board");
 const ruler=document.getElementById("ruler");
-ruler.style.height=TOTAL+"px";
-// 時間刻度：每 30 分鐘
-for(let m=S;m<=E;m+=30){
-  const h=Math.floor(m/60)%24, mm=String(m%60).padStart(2,"0");
-  const ber=m-420; // 柏林=台北-7h
-  const bh=Math.floor(ber/60)%24, bm=String(((ber%60)+60)%60).padStart(2,"0");
-  const d=document.createElement("div");
-  d.className="tick";
-  d.style.top=((m-S)*PX)+"px";
-  d.innerHTML=`${h}:${mm}<small>${String(bh).padStart(2,"0")}:${bm}</small>`;
-  ruler.appendChild(d);
-}
 // 現在線（跨所有欄）
 const nowline=document.createElement("div");
 nowline.className="nowline";
@@ -363,6 +351,24 @@ CITIES.forEach((c,ci)=>{
   body.appendChild(nl);
   board.appendChild(col);
 });
+
+// 時間軸：先量出欄位標題實際高度，刻度往下補同樣高度才會跟方塊對齊
+const headH=Math.max(...[...document.querySelectorAll(".colhead")].map(e=>e.offsetHeight));
+ruler.style.height=(headH+TOTAL)+"px";
+const rHead=document.createElement("div");
+rHead.className="colhead";
+rHead.style.height=headH+"px";
+ruler.appendChild(rHead);
+for(let m=S;m<=E;m+=30){
+  const h=Math.floor(m/60)%24, mm=String(m%60).padStart(2,"0");
+  const ber=m-420; // 柏林=台北-7h
+  const bh=Math.floor(ber/60)%24, bm=String(((ber%60)+60)%60).padStart(2,"0");
+  const d=document.createElement("div");
+  d.className="tick";
+  d.style.top=(headH+(m-S)*PX)+"px";
+  d.innerHTML=`${h}:${mm}<small>${String(bh).padStart(2,"0")}:${bm}</small>`;
+  ruler.appendChild(d);
+}
 
 // ===== 現在線＋時鐘（台灣時間）=====
 function taipeiNow(){
