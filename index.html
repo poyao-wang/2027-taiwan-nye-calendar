@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 台灣跨年歌手時刻表｜點歌手直接跳到直播時間點</title>
+<meta name="description" content="2026/12/31 → 2027 台灣各縣市跨年晚會卡司時刻表：橫軸城市、縱軸時間，點歌手直接開 YouTube 直播並跳到該歌手上台時間點。">
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b26; --line:#2a3040; --text:#e8ecf4; --dim:#8b93a7;
+    --accent:#ff4d6d; --gold:#ffd166; --ruler-w:70px; --col-w:128px; --pxmin:1.7px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",-apple-system,sans-serif; line-height:1.45;}
+  header{padding:18px 20px 12px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(14,17,23,.96); backdrop-filter:blur(6px); z-index:30;}
+  header h1{font-size:1.25rem; letter-spacing:.5px;}
+  header h1 .fw{color:var(--gold);}
+  .meta{color:var(--dim); font-size:.8rem; margin-top:4px;}
+  .clocks{font-size:.85rem; margin-top:6px; font-variant-numeric:tabular-nums;}
+  .clocks b{color:var(--accent);}
+  .legend{display:flex; flex-wrap:wrap; gap:10px 16px; font-size:.75rem; color:var(--dim); margin-top:8px;}
+  .legend span{display:inline-flex; align-items:center; gap:5px;}
+  .chip{display:inline-block; width:14px; height:10px; border-radius:3px;}
+  .chip.special{background:linear-gradient(90deg,#7b2cbf,#ffd166);}
+  .chip.approx{border:1.5px dashed var(--dim); background:#1c2230;}
+  .chip.pre{background:#1c2230; opacity:.55;}
+  .notice{margin-top:8px; font-size:.78rem; color:var(--gold); background:#221c08; border:1px solid #4d3f0e; border-radius:6px; padding:6px 10px; display:inline-block;}
+  .scrollwrap{overflow-x:auto; padding:12px 0 30px;}
+  .board{display:flex; min-width:max-content;}
+  .ruler{width:var(--ruler-w); flex:none; position:relative;}
+  .ruler .tick{position:absolute; right:8px; transform:translateY(-50%); font-size:.68rem; color:var(--dim); font-variant-numeric:tabular-nums; text-align:right; line-height:1.15;}
+  .ruler .tick small{display:block; color:#5d6578; font-size:.6rem;}
+  .colhead{position:sticky; top:0; z-index:10; background:var(--panel); border-bottom:2px solid var(--line); padding:8px 6px; text-align:center;}
+  /* top offset 由 JS 依 header 實際高度寫入 --head-h，避免捲動時被 header 蓋住 */
+  .colhead .cname{font-weight:700; font-size:.9rem;}
+  .colhead .csub{font-size:.65rem; color:var(--dim); margin-top:2px;}
+  .colhead a{color:var(--gold); font-size:.68rem; text-decoration:none; display:inline-block; margin-top:4px; border:1px solid #4d3f0e; border-radius:4px; padding:1px 6px;}
+  .colhead a:hover{background:#2a2408;}
+  .col{width:var(--col-w); flex:none; position:relative; border-left:1px solid var(--line);
+       background-image:repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--pxmin)*30 - 1px), rgba(255,255,255,.045) calc(var(--pxmin)*30 - 1px), rgba(255,255,255,.045) calc(var(--pxmin)*30));}
+  .col.halfline{background-image:repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--pxmin)*15 - 1px), rgba(255,255,255,.02) calc(var(--pxmin)*15 - 1px), rgba(255,255,255,.02) calc(var(--pxmin)*15));}
+  .item{position:absolute; left:3px; right:3px; border-radius:6px; padding:3px 5px; font-size:.72rem; text-decoration:none; color:#fff; display:flex; flex-direction:column; justify-content:flex-start; overflow:hidden; border:1px solid rgba(255,255,255,.14); transition:filter .12s;}
+  .item:hover{filter:brightness(1.25); z-index:5;}
+  .item .nm{font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .item .tm{font-size:.62rem; opacity:.85; font-variant-numeric:tabular-nums;}
+  .item.approx{border-style:dashed;}
+  .item.approx .tm::before{content:"~";}
+  .item.pre{opacity:.5;}
+  .item.special{background:linear-gradient(135deg,#7b2cbf,#c2489a 55%,#ffd166)!important; border-color:#ffd166; text-align:center; justify-content:center;}
+  .item.special .nm{white-space:normal;}
+  a.item{cursor:pointer;}
+  .nowline{position:absolute; height:2px; background:var(--accent); box-shadow:0 0 6px var(--accent); z-index:20; display:none;}
+  .nowline::before{content:"現在"; position:absolute; left:-2px; top:-16px; font-size:.62rem; color:var(--accent); font-weight:700;}
+  .others{max-width:920px; margin:0 auto; padding:0 20px 40px;}
+  .others h2{font-size:1rem; margin-bottom:10px;}
+  .others table{width:100%; border-collapse:collapse; font-size:.8rem;}
+  .others th,.others td{border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top;}
+  .others th{background:var(--panel); color:var(--dim); font-weight:600;}
+  .others a{color:#6ea8fe;}
+  footer{max-width:920px; margin:0 auto; padding:0 20px 50px; color:var(--dim); font-size:.75rem;}
+  footer a{color:#6ea8fe;}
+  @media (max-width:600px){ :root{--col-w:112px; --pxmin:1.4px;} header h1{font-size:1.05rem;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎆 2027 台灣跨年<span class="fw">歌手時刻表</span></h1>
+  <div class="meta">2026/12/31（三）晚間 → 2027/1/1 凌晨｜橫軸＝城市・縱軸＝時間｜點歌手方塊 → 開 YouTube 直播（存檔後會精準跳到上台時間點）</div>
+  <div class="clocks">🇹🇼 台北 <b id="clockTpe">--:--</b>　🇩🇪 柏林 <span id="clockBer">--:--</span>　<span style="color:var(--dim)">倒數＝台北 00:00 ＝柏林 17:00</span></div>
+  <div class="legend">
+    <span><span class="chip special"></span>倒數／煙火</span>
+    <span><span class="chip approx"></span>時間為推估（主辦未公布逐組表定）</span>
+    <span><span class="chip pre"></span>該直播 20:25/23:50 等時間點才開始，方塊只會開到直播開頭</span>
+  </div>
+  <div class="notice">⚠️ 直播「進行中」時 YouTube 會忽略時間參數（點了＝看現場）；直播結束轉存檔後，時間點才會生效。</div>
+</header>
+
+<div class="scrollwrap">
+  <div class="board" id="board">
+    <div class="ruler" id="ruler"></div>
+    <!-- columns injected here -->
+  </div>
+</div>
+
+<div class="others">
+  <h2>🎵 其他場次（無完整逐組時間表）</h2>
+  <table>
+    <tr><th>場次</th><th>時間</th><th>卡司重點</th><th>直播</th></tr>
+    <tr><td>宜蘭市「璀璨蘭城」</td><td>19:00 起・宜蘭運動公園</td><td>魏如萱、丁噹、李雅英、派偉俊（壓軸）、李英宏、魏嘉瑩</td><td><a href="https://www.youtube.com/watch?v=ZedaDD-tmMY" target="_blank" rel="noopener">宜蘭市公所 YT</a></td></tr>
+    <tr><td>羅東「NEW LOOK」</td><td>21:00 起・中山公園</td><td>李友廷、幽靈水晶、ERIKA</td><td>—</td></tr>
+    <tr><td>屏東「High歌之夜」</td><td>19:00 起・縣立體育館前</td><td>李聖傑、龍大Set（高爾宣）、FEniX、閻奕格、曹雅雯</td><td><a href="https://www.facebook.com/RiceChouChunMi/" target="_blank" rel="noopener">縣長 FB</a></td></tr>
+    <tr><td>彰化市</td><td>19:30 起・旭光西路</td><td>秀蘭瑪雅、小男孩樂團、黃挺瑋</td><td>—</td></tr>
+    <tr><td>彰化田中</td><td>19:00 起・高鐵彰化站</td><td>羅時豐、陳芳語、吳汶芳</td><td><a href="https://www.youtube.com/watch?v=gPkW6v9b_Uk" target="_blank" rel="noopener">東森 YT</a></td></tr>
+    <tr><td>新竹六福村 YA!派對</td><td>19:00 起（須門票／星光票）</td><td>ELKIE 莊錠欣、林凡、卓義峯｜00:00 煙火 300 秒</td><td>—</td></tr>
+    <tr><td>南投清境銀河跨年祭</td><td>18:00 起・清境農場</td><td>草屯囝仔、王艷薇、李杰明</td><td>—</td></tr>
+    <tr><td>日月潭「日月映潭」</td><td>22:00 起・水社碼頭</td><td>00:00 水上煙火 240 秒</td><td>—</td></tr>
+    <tr><td>金門「新歲百福齊至」</td><td>18:30 起・莒光共融公園</td><td>韓團 NTX、崔誠允 Y、魏如昀｜00:00 煙火 600 秒</td><td><a href="https://www.linetv.tw/fast_channel/144" target="_blank" rel="noopener">LINE TV</a></td></tr>
+    <tr><td>馬祖跨年 Chill</td><td>20:00 起・南竿白馬王公園</td><td>李芷婷、張克帆、好樂團</td><td><a href="https://www.youtube.com/@%E9%A6%AC%E7%A5%96%E6%97%A5%E5%A0%B1%E7%A4%BE/streams" target="_blank" rel="noopener">馬祖日報 YT</a></td></tr>
+    <tr><td>澎湖「菊島羊起風帆」</td><td>19:00 起・縣府廣場</td><td>—</td><td>—</td></tr>
+    <tr><td>基隆國門廣場市集</td><td>17:00 起</td><td>00:00 虎仔山煙火</td><td>—</td></tr>
+    <tr><td>台北兒童新樂園「第一發」</td><td>18:30 起（需門票）</td><td>雙場煙火 19:00／20:27，看完續攤 101</td><td>—</td></tr>
+    <tr><td>高雄義大世界</td><td>23:52 無人機 7 分鐘</td><td>00:00 起 999 秒煙火（全台最長）；義守大學 18:00 免費入場觀賞</td><td>—</td></tr>
+  </table>
+</div>
+
+<footer>
+  資料整理自：<a href="https://www.nownews.com/news/6905031" target="_blank" rel="noopener">NOWnews 全台直播總表</a>・<a href="https://www.nownews.com/news/6903131" target="_blank" rel="noopener">NOWnews 卡司懶人包</a>・<a href="https://www.cna.com.tw/news/ahel/202612305002.aspx" target="_blank" rel="noopener">中央社</a>・<a href="https://news.tvbs.com.tw/entertainment/4072454" target="_blank" rel="noopener">TVBS</a>（2026-12-31）。
+  直播連結的 <code>?t=</code> 秒數＝（歌手表定上台時間 − 實際直播開播時間），開播時間取自各直播的實際 startTimestamp。<br>
+  表定時間為主辦公布，現場可能跑掉 1–5 分鐘；標 <code>~</code> 者為內插推估。資料 JSON 就在這一頁的原始碼裡，要改直接改。
+</footer>
+
+<script>
+// ===== 資料區（時間皆為台灣時間 HH:MM）=====
+// streamStart：該 YouTube 直播實際開播時間（startTimestamp 換算），t 秒數以此計算
+const CITIES = [
+ {name:"台北",sub:"臺北最HIGH新年城",vid:"CxXm4gmvFmE",ss:"18:50",items:[
+   {n:"八三夭",s:"19:00",e:"19:40"},
+   {n:"5566",s:"19:40",e:"20:00"},
+   {n:"主持團＋THE phoenix 街舞",s:"20:05",e:"20:15",g:1},
+   {n:"Gummy B",s:"20:15",e:"20:45"},
+   {n:"孫盛希",s:"20:45",e:"21:10"},
+   {n:"Dragon Beauties 小龍女",s:"21:10",e:"21:20",g:1},
+   {n:"麋先生 MIXER",s:"21:20",e:"22:00"},
+   {n:"FRESUKI 街舞",s:"22:00",e:"22:10",g:1},
+   {n:"戴愛玲",s:"22:10",e:"22:35"},
+   {n:"YENA 崔叡娜 🇰🇷",s:"22:35",e:"23:15"},
+   {n:"A-Lin（倒數前壓軸）",s:"23:15",e:"23:45"},
+   {n:"倒數＋台北101煙火360秒",s:"23:45",e:"00:06",sp:1},
+   {n:"盧廣仲（50分鐘壓軸）",s:"00:06",e:"01:00"},
+ ]},
+ {name:"新北・淡水",sub:"1314跨河煙火",vid:"FmJwDmItu2Y",ss:"20:25",items:[
+   {n:"YOYO家族",s:"17:30",e:"18:00"},
+   {n:"紙風車劇團",s:"18:00",e:"19:10"},
+   {n:"八角塔男聲＋Fubon Angels",s:"19:10",e:"19:40"},
+   {n:"江美琪",s:"19:40",e:"20:10"},
+   {n:"貴賓祝福",s:"20:10",e:"20:27",g:1},
+   {n:"跨河煙火 13分14秒",s:"20:27",e:"20:41",sp:1},
+   {n:"范逸臣",s:"20:45",e:"21:15"},
+ ]},
+ {name:"桃園",sub:"SMART ON 啟航未來",vid:"zPhqwstPvJU",ss:"18:50",items:[
+   {n:"高爾宣 OSN",s:"19:00",e:"19:20"},
+   {n:"蕭景鴻（阿弟）",s:"19:20",e:"19:40"},
+   {n:"玖壹壹",s:"19:40",e:"20:10"},
+   {n:"蕭煌奇",s:"20:10",e:"20:40"},
+   {n:"U:NUS",s:"20:40",e:"21:10"},
+   {n:"鳳小岳＆壓克力柿子",s:"21:10",e:"21:40"},
+   {n:"楊乃文",s:"21:40",e:"22:10"},
+   {n:"蘇慧倫",s:"22:10",e:"22:40"},
+   {n:"安心亞",s:"22:40",e:"23:00"},
+   {n:"八三夭",s:"23:00",e:"00:00"},
+   {n:"跨年煙火",s:"00:00",e:"00:05",sp:1},
+   {n:"GX（鼓鼓×蕭秉治）",s:"00:05",e:"00:30"},
+ ]},
+ {name:"大新竹",sub:"美好新竹・星耀未來",vid:"0ha4RoP9cfY",ss:"19:02",items:[
+   {n:"香蕉哥哥",s:"19:00",e:"19:30"},
+   {n:"L!ght Girls",s:"19:30",e:"20:03"},
+   {n:"黃宇寒",s:"20:03",e:"20:20"},
+   {n:"呂士軒",s:"20:20",e:"20:50"},
+   {n:"郭家瑋",s:"20:50",e:"21:20"},
+   {n:"王齊麟",s:"21:20",e:"21:50"},
+   {n:"鼓鼓呂思緯",s:"21:50",e:"22:20"},
+   {n:"南珉貞 🇰🇷",s:"22:20",e:"22:50"},
+   {n:"陳華",s:"22:50",e:"23:20"},
+   {n:"蕭煌奇",s:"23:20",e:"00:00"},
+   {n:"跨年煙火300秒",s:"00:00",e:"00:05",sp:1},
+   {n:"Ozone",s:"00:05",e:"00:30"},
+ ]},
+ {name:"台中・水湳",sub:"台中最強跨年夜",vid:"ARreFcj_WFk",ss:"18:55",items:[
+   {n:"理想混蛋",s:"19:00",e:"19:30",a:1},
+   {n:"蔡亞露",s:"19:30",e:"19:55",a:1},
+   {n:"TRASH",s:"19:55",e:"20:25"},
+   {n:"公館青少年",s:"20:25",e:"20:50"},
+   {n:"icyball 冰球樂團",s:"20:50",e:"21:20",a:1},
+   {n:"陳忻玥",s:"21:20",e:"21:45",a:1},
+   {n:"大嘻哈3（俞丞/CED/tiana）",s:"21:45",e:"22:00",a:1},
+   {n:"粗大Band",s:"22:00",e:"22:10",a:1},
+   {n:"ARKis",s:"22:10",e:"22:30"},
+   {n:"孫淑媚",s:"22:30",e:"22:50"},
+   {n:"GENBLUE 幻藍小熊",s:"22:50",e:"23:15"},
+   {n:"周湯豪（倒數壓軸）",s:"23:15",e:"00:00"},
+   {n:"煙火300秒（1888發）",s:"00:00",e:"00:05",sp:1},
+   {n:"美秀集團",s:"00:05",e:"01:00"},
+ ]},
+ {name:"台中・麗寶",sub:"麗寶跨年演唱會",vid:"reytmFj6WWA",ss:"20:55",items:[
+   {n:"Breaking Bad Crew",s:"21:00",e:"21:18",a:1},
+   {n:"F.F.O",s:"21:18",e:"21:35",a:1},
+   {n:"PALLAS 帕拉斯",s:"21:35",e:"21:53",a:1},
+   {n:"理想混蛋",s:"21:53",e:"22:10",a:1},
+   {n:"icyball 冰球樂團",s:"22:10",e:"22:28",a:1},
+   {n:"Karencici",s:"22:28",e:"22:45",a:1},
+   {n:"公館青少年",s:"22:45",e:"23:02",a:1},
+   {n:"怕胖團",s:"23:02",e:"23:20",a:1},
+   {n:"孫淑媚（倒數壓軸）",s:"23:20",e:"00:00",a:1},
+   {n:"煙火300秒",s:"00:00",e:"00:05",sp:1},
+ ]},
+ {name:"雲林・劍湖山",sub:"摩天輪煙火888秒",vid:"8_zJ-HQsgU0",ss:"23:50",items:[
+   {n:"Dance Force 舞朝",s:"19:20",e:"19:40",g:1},
+   {n:"安勍",s:"19:40",e:"20:00",g:1},
+   {n:"林姍",s:"20:00",e:"20:30",g:1},
+   {n:"陳淑萍",s:"20:30",e:"20:50",g:1},
+   {n:"築夢者",s:"20:50",e:"21:00",g:1},
+   {n:"蕭玉芬",s:"21:00",e:"21:30",g:1},
+   {n:"朱宇青",s:"21:30",e:"21:50",g:1},
+   {n:"杜忻恬",s:"21:50",e:"22:20",g:1},
+   {n:"琳誼 Ring",s:"22:20",e:"22:40",g:1},
+   {n:"Ray 黃霆睿",s:"22:40",e:"23:00",g:1},
+   {n:"翁立友",s:"23:00",e:"23:54",g:1},
+   {n:"柯南無人機＋煙火888秒",s:"23:54",e:"00:10",sp:1},
+   {n:"李子森",s:"00:10",e:"00:40",g:1},
+ ]},
+ {name:"雲林・斗六",sub:"Holy High 跨年夜",vid:"rOB_dCrOqlY",ss:"18:50",items:[
+   {n:"在地開場",s:"19:00",e:"20:00",g:1},
+   {n:"蕭秉治×小男孩×阿跨面×BK",s:"20:00",e:"22:00"},
+   {n:"卓文萱×李子森×李千娜",s:"22:00",e:"23:00",a:1},
+   {n:"陳勢安（倒數前壓軸）",s:"23:00",e:"23:50",a:1},
+   {n:"倒數＋煙火210秒",s:"23:50",e:"00:10",sp:1},
+   {n:"理想混蛋",s:"00:10",e:"00:40"},
+ ]},
+ {name:"嘉義",sub:"綻放嘉義市",vid:"K40ILwr9-yk",ss:"18:24",items:[
+   {n:"Angie 安吉",s:"18:00",e:"18:17",a:1},
+   {n:"ACE",s:"18:17",e:"18:34",a:1},
+   {n:"BK＆Vigoz",s:"18:34",e:"18:51",a:1},
+   {n:"Saturnday",s:"18:51",e:"19:09",a:1},
+   {n:"心動家族",s:"19:09",e:"19:26",a:1},
+   {n:"禾羽 Kimi",s:"19:26",e:"19:43",a:1},
+   {n:"Ray 黃霆睿",s:"19:43",e:"20:00",a:1},
+   {n:"Sabrina 胡恂舞",s:"20:00",e:"20:17",a:1},
+   {n:"白安",s:"20:17",e:"20:34",a:1},
+   {n:"張文綺",s:"20:34",e:"20:51",a:1},
+   {n:"羅時豐",s:"20:51",e:"21:09",a:1},
+   {n:"香蕉哥哥",s:"21:09",e:"21:26",a:1},
+   {n:"梁文音",s:"21:26",e:"21:43",a:1},
+   {n:"9m88（壓軸）",s:"22:45",e:"23:50",a:1},
+   {n:"倒數",s:"23:50",e:"00:05",sp:1},
+   {n:"U:NUS",s:"00:05",e:"00:30"},
+ ]},
+ {name:"台南",sub:"台南好Young",vid:"sKKEEsO1cRU",ss:"17:58",items:[
+   {n:"illu5ion 幻影舞團",s:"18:00",e:"18:19",a:1},
+   {n:"OA-IDS KIDS＋芃芃",s:"18:19",e:"18:38",a:1},
+   {n:"NEORA",s:"18:38",e:"18:57",a:1},
+   {n:"POP-CORN",s:"18:57",e:"19:16",a:1},
+   {n:"Dena",s:"19:16",e:"19:35",a:1},
+   {n:"陳華",s:"19:35",e:"19:54",a:1},
+   {n:"ARKis",s:"19:54",e:"20:13",a:1},
+   {n:"小宇 宋念宇",s:"20:13",e:"20:32",a:1},
+   {n:"康康",s:"20:32",e:"20:51",a:1},
+   {n:"曾瑋中",s:"20:51",e:"21:10",a:1},
+   {n:"艾怡良",s:"21:10",e:"21:29",a:1},
+   {n:"Dwagie 大支",s:"21:29",e:"21:48",a:1},
+   {n:"Saturnday",s:"21:48",e:"22:07",a:1},
+   {n:"AcQUA 源少年",s:"22:07",e:"22:26",a:1},
+   {n:"申原昊 🇰🇷",s:"22:26",e:"22:45",a:1},
+   {n:"邱鋒澤 Feng Ze",s:"22:45",e:"23:15",a:1},
+   {n:"Solar 頌樂 🇰🇷（倒數前壓軸）",s:"23:15",e:"23:55",a:1},
+   {n:"倒數＋煙火180秒",s:"23:55",e:"00:05",sp:1},
+   {n:"玖壹壹",s:"00:05",e:"00:30"},
+ ]},
+ {name:"高雄",sub:"雄嗨趴・夢時代",vid:"QpAJGpK2OU0",ss:"18:40",items:[
+   {n:"OPEN 家族",s:"18:55",e:"19:20",a:1,g:1},
+   {n:"孫淑媚",s:"19:20",e:"19:50",a:1},
+   {n:"Ozone",s:"19:50",e:"20:20",a:1},
+   {n:"HUR+",s:"20:20",e:"20:50",a:1},
+   {n:"許富凱",s:"20:50",e:"21:20",a:1},
+   {n:"Wing Stars 啦啦隊",s:"21:20",e:"21:45",a:1,g:1},
+   {n:"Bii 畢書盡",s:"21:45",e:"22:20",a:1},
+   {n:"Janice 閻奕格",s:"22:20",e:"22:50",a:1},
+   {n:"宇宙人",s:"22:50",e:"23:20",a:1},
+   {n:"FLOW 🇯🇵 × TRASH（倒數壓軸）",s:"23:20",e:"00:00"},
+   {n:"倒數＋亞灣花火",s:"00:00",e:"00:05",sp:1},
+   {n:"彭佳慧",s:"00:05",e:"01:00"},
+ ]},
+ {name:"花蓮",sub:"太平洋觀光節",vid:"nKZtpu-kq9U",ss:"18:55",items:[
+   {n:"ELL＆s",s:"19:00",e:"19:19",a:1},
+   {n:"沒有才能",s:"19:19",e:"19:38",a:1},
+   {n:"洪佩瑜",s:"19:38",e:"19:56",a:1},
+   {n:"BARDI",s:"19:56",e:"20:15",a:1},
+   {n:"YAPPY",s:"20:15",e:"20:34",a:1},
+   {n:"阿卡西檔案局",s:"20:34",e:"20:53",a:1},
+   {n:"馬傑森",s:"20:53",e:"21:12",a:1},
+   {n:"阿布絲",s:"21:12",e:"21:31",a:1},
+   {n:"康士坦的變化球 KST",s:"21:31",e:"22:10",a:1},
+   {n:"巫啟賢",s:"22:10",e:"23:00"},
+   {n:"溫流 ONEW 🇰🇷",s:"23:00",e:"23:50"},
+   {n:"倒數＋高空煙火",s:"23:50",e:"00:05",sp:1},
+   {n:"5566（壓軸）",s:"00:05",e:"00:30"},
+ ]},
+ {name:"台東",sub:"東漂去旅行",vid:"tE_Ggfhwon0",ss:"17:25",items:[
+   {n:"徐佳瑩",s:"17:30",e:"18:40"},
+   {n:"彭佳慧",s:"18:40",e:"19:50"},
+   {n:"滅火器",s:"19:50",e:"21:00"},
+   {n:"蔡健雅",s:"21:00",e:"22:00"},
+   {n:"韋禮安",s:"22:00",e:"23:10"},
+   {n:"告五人",s:"23:10",e:"00:00"},
+   {n:"煙火600秒",s:"00:00",e:"00:10",sp:1},
+   {n:"圭賢 Kyuhyun 🇰🇷（壓軸）",s:"00:10",e:"00:40"},
+   {n:"SAYA 張惠春",s:"00:40",e:"01:00"},
+ ]},
+];
+
+// ===== 時間工具 =====
+function toMin(t){ // "HH:MM" → 絕對分鐘（跨午夜 +1440）
+  const [h,m]=t.split(":").map(Number);
+  return (h<12? h+24 : h)*60+m;
+}
+const RANGE_S="17:30", RANGE_E="01:15";
+const S=toMin(RANGE_S), E=toMin(RANGE_E);
+const PX=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pxmin"));
+const TOTAL=(E-S)*PX;
+
+// ===== 建板 =====
+const board=document.getElementById("board");
+const ruler=document.getElementById("ruler");
+ruler.style.height=TOTAL+"px";
+// 時間刻度：每 30 分鐘
+for(let m=S;m<=E;m+=30){
+  const h=Math.floor(m/60)%24, mm=String(m%60).padStart(2,"0");
+  const ber=m-420; // 柏林=台北-7h
+  const bh=Math.floor(ber/60)%24, bm=String(((ber%60)+60)%60).padStart(2,"0");
+  const d=document.createElement("div");
+  d.className="tick";
+  d.style.top=((m-S)*PX)+"px";
+  d.innerHTML=`${h}:${mm}<small>${String(bh).padStart(2,"0")}:${bm}</small>`;
+  ruler.appendChild(d);
+}
+// 現在線（跨所有欄）
+const nowline=document.createElement("div");
+nowline.className="nowline";
+
+const HUES=[350,265,205,30,150,320,45,190,285,10,235,120,160];
+CITIES.forEach((c,ci)=>{
+  const col=document.createElement("div");
+  col.className="col";
+  col.style.height=TOTAL+"px";
+  const head=document.createElement("div");
+  head.className="colhead";
+  head.innerHTML=`<div class="cname">${c.name}</div><div class="csub">${c.sub}</div>
+    <a href="https://www.youtube.com/watch?v=${c.vid}" target="_blank" rel="noopener">▶ 開直播</a>`;
+  col.appendChild(head);
+  const body=document.createElement("div");
+  body.style.position="relative";
+  body.style.height=TOTAL+"px";
+  const hue=HUES[ci%HUES.length];
+  const ss=toMin(c.ss);
+  c.items.forEach(it=>{
+    const st=toMin(it.s), en=toMin(it.e);
+    const t=Math.max(0,Math.round((st-ss)*60));
+    const a=document.createElement("a");
+    a.className="item"+(it.sp?" special":"")+(it.a?" approx":"")+(t===0&&st<ss?" pre":"");
+    a.href=`https://www.youtube.com/watch?v=${c.vid}&t=${t}`;
+    a.target="_blank"; a.rel="noopener";
+    a.title=`${it.s}–${it.e}${it.a?"（推估）":""} → 直播第 ${Math.floor(t/60)} 分 ${t%60} 秒處`;
+    a.style.top=((st-S)*PX+1)+"px";
+    a.style.height=Math.max(18,(en-st)*PX-2)+"px";
+    if(!it.sp) a.style.background=`hsl(${hue} 55% ${en-st<=20?26:33}%)`;
+    const pre=it.sp&&it.n.startsWith("倒數")?"⏳ ":(it.sp?"🎆 ":"");
+    a.innerHTML=`<span class="nm">${pre}${it.n}</span><span class="tm">${it.s}–${it.e}</span>`;
+    if((en-st)*PX-2<32) a.querySelector(".tm").style.display="none";
+    body.appendChild(a);
+  });
+  col.appendChild(body);
+  const nl=nowline.cloneNode(true);
+  nl.style.left="-1px"; nl.style.width="var(--col-w)";
+  body.appendChild(nl);
+  board.appendChild(col);
+});
+
+// ===== 現在線＋時鐘（台灣時間）=====
+function taipeiNow(){
+  const s=new Date().toLocaleString("en-US",{timeZone:"Asia/Taipei",hour12:false});
+  return new Date(s);
+}
+function tick(){
+  const now=taipeiNow();
+  let m=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  if(m<720) m+=1440; // 跨午夜
+  document.querySelectorAll(".nowline").forEach(l=>{
+    if(m>=S&&m<=E){ l.style.display="block"; l.style.top=((m-S)*PX)+"px"; }
+    else l.style.display="none";
+  });
+  const p=n=>String(n).padStart(2,"0");
+  document.getElementById("clockTpe").textContent=`${p(now.getHours())}:${p(now.getMinutes())}`;
+  const ber=new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Berlin",hour12:false}));
+  document.getElementById("clockBer").textContent=`${p(ber.getHours())}:${p(ber.getMinutes())}`;
+}
+tick();
+setInterval(tick,30000);
+// header 高度 → 欄位標題 sticky 偏移
+function fitHead(){
+  document.documentElement.style.setProperty("--head-h",document.querySelector("header").offsetHeight+"px");
+}
+fitHead();
+window.addEventListener("resize",fitHead);
+</script>
+</body>
+</html>
